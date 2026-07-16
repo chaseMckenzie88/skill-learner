@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skill Learner — Skills Based On What You're Into</title>
+<style>
+  :root {
+    --bg: #100e17;
+    --panel: #191625;
+    --panel2: #201c2e;
+    --line: #322c44;
+    --ink: #f3f0fa;
+    --dim: #9c93b3;
+    --accent: #b98cff;
+    --accent2: #6ee7c9;
+    --warn: #ffb020;
+    --mono: 'JetBrains Mono', 'SF Mono', 'Courier New', monospace;
+    --display: 'Space Grotesk', 'Segoe UI', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background:
+      radial-gradient(circle at 15% 0%, rgba(185,140,255,0.14), transparent 45%),
+      radial-gradient(circle at 85% 100%, rgba(110,231,201,0.12), transparent 45%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--display);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .rig { width: 100%; max-width: 560px; }
+
+  header {
+    text-align: center;
+    margin-bottom: 22px;
+  }
+
+  .brand {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .brand b { color: var(--accent); }
+
+  h1 {
+    font-size: clamp(24px, 5vw, 32px);
+    margin-top: 6px;
+    letter-spacing: -0.01em;
+    text-align: center;
+  }
+
+  .sub {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--dim);
+    text-align: center;
+  }
+
+  /* ---- input view ---- */
+  .input-card {
+    margin-top: 26px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 26px;
+  }
+
+  .input-card label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 13px 14px;
+    color: var(--ink);
+    font-family: var(--display);
+    font-size: 15px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  input[type="text"]::placeholder { color: #5f5876; }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .chip {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    color: var(--dim);
+    cursor: pointer;
+    transition: border-color 0.12s ease, color 0.12s ease;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .filter-group { margin-top: 16px; }
+  .filter-group label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+  .filter-chip.active {
+    background: rgba(185,140,255,0.16);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ---- result view ---- */
+  .stage { perspective: 1400px; margin-top: 26px; display: none; }
+
+  .card {
+    position: relative;
+    min-height: 300px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 30px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    box-shadow: 0 30px 60px -30px rgba(0,0,0,0.6);
+  }
+
+  .card.spinning { animation: shake 0.08s linear infinite; }
+
+  @keyframes shake {
+    0% { transform: translateX(0) rotate(0deg); }
+    25% { transform: translateX(-2px) rotate(-0.4deg); }
+    75% { transform: translateX(2px) rotate(0.4deg); }
+    100% { transform: translateX(0) rotate(0deg); }
+  }
+
+  .match-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent2);
+    margin-bottom: 14px;
+    letter-spacing: 0.04em;
+  }
+
+  .tag-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; justify-content: center; }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--dim);
+  }
+  .tag.cat { color: var(--accent); border-color: rgba(185,140,255,0.35); background: rgba(185,140,255,0.08); }
+  .tag.diff-easy { color: var(--accent2); border-color: rgba(110,231,201,0.35); background: rgba(110,231,201,0.08); }
+  .tag.diff-medium { color: var(--warn); border-color: rgba(255,176,32,0.35); background: rgba(255,176,32,0.08); }
+  .tag.diff-hard { color: #ff8a8a; border-color: rgba(255,138,138,0.35); background: rgba(255,138,138,0.08); }
+
+  .skill-name { font-size: clamp(22px, 5vw, 30px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+
+  .skill-blurb { margin-top: 12px; color: var(--dim); font-size: 14px; line-height: 1.5; max-width: 400px; }
+
+  .actions { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+  button {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: 10px;
+    padding: 12px 20px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button:active { transform: scale(0.97); }
+
+  .btn-primary { background: var(--accent); color: #1a1329; }
+  .btn-primary:hover { opacity: 0.9; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .find-btn { margin-top: 16px; width: 100%; }
+
+  footer {
+    margin-top: 18px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+  }
+  footer span { color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<div class="rig">
+  <header>
+    <div class="brand">SKILL LEARNER <b>// find a skill worth learning</b></div>
+    <h1>What are you into?</h1>
+    <div class="sub">Type an interest and get a weird, cool skill built around it — plus a tutorial.</div>
+  </header>
+
+  <div class="input-card" id="inputCard">
+    <label for="interestInput">your interest</label>
+    <div class="input-row">
+      <input type="text" id="interestInput" placeholder="e.g. music, cooking, magic, outdoors..." autocomplete="off">
+    </div>
+    <div class="chips" id="chips"></div>
+
+    <div class="filter-group">
+      <label>difficulty</label>
+      <div class="chips filter-chips" id="diffChips">
+        <div class="chip filter-chip active" data-value="any">any</div>
+        <div class="chip filter-chip" data-value="easy">easy</div>
+        <div class="chip filter-chip" data-value="medium">medium</div>
+        <div class="chip filter-chip" data-value="hard">hard</div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <label>needs a prop or object?</label>
+      <div class="chips filter-chips" id="objChips">
+        <div class="chip filter-chip active" data-value="any">any</div>
+        <div class="chip filter-chip" data-value="no">no object needed</div>
+        <div class="chip filter-chip" data-value="yes">requires an object</div>
+      </div>
+    </div>
+
+    <button class="btn-primary find-btn" id="findBtn">find me a skill</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="card" id="card">
+      <div class="match-label" id="matchLabel">matched to "music"</div>
+      <div class="tag-row">
+        <span class="tag cat" id="catTag">Category</span>
+        <span class="tag" id="diffTag">Difficulty</span>
+      </div>
+      <div class="skill-name" id="skillName">Skill Name</div>
+      <div class="skill-blurb" id="skillBlurb">Blurb about the skill.</div>
+      <div class="actions">
+        <button class="btn-primary" id="watchBtn">▶ watch a tutorial</button>
+        <button class="btn-ghost" id="rerollBtn">🎲 another in this vein</button>
+        <button class="btn-ghost" id="backBtn">↺ different interest</button>
+      </div>
+    </div>
+  </div>
+
+  <footer><span id="countLabel">0</span> skills rolled &nbsp;·&nbsp; <span id="totalLabel">0</span> in the pool</footer>
+</div>
+
+<script>
+(function() {
+  const SKILLS = [
+    // ---- Kitchen & Drinks ----
+    { name: "Cracking an egg one-handed", cat: "Kitchen & Drinks", diff: "easy", blurb: "A tiny party trick that makes you look like a line cook. Takes about ten eggs of practice.", tags: ["cooking","kitchen","food","chef","baking"], obj: true },
+    { name: "Basic bartending flair (bottle spin)", cat: "Kitchen & Drinks", diff: "medium", blurb: "The one-handed bottle flip-and-catch that makes pouring a drink look like a show.", tags: ["bartending","drinks","party","performance","hospitality","cocktails"], obj: true },
+    { name: "Basic wine tasting technique", cat: "Kitchen & Drinks", diff: "easy", blurb: "Swirl, sniff, sip, and actually describe what you taste like you mean it.", tags: ["food","wine","drinks","taste","sommelier","fancy","cooking"], obj: true },
+    { name: "Basic sourdough starter and bread", cat: "Kitchen & Drinks", diff: "medium", blurb: "Flour, water, wild yeast, and patience — bake bread that started as a science project.", tags: ["baking","cooking","food","kitchen","bread","fermentation"], obj: true },
+    { name: "Making a proper Old Fashioned", cat: "Kitchen & Drinks", diff: "easy", blurb: "One sugar cube, bitters, a big ice cube — the cocktail every home bartender should nail.", tags: ["drinks","cocktails","bartending","food","party"], obj: true },
+    { name: "Cracking open a coconut properly", cat: "Kitchen & Drinks", diff: "medium", blurb: "The equator-line tap trick that gets it open without losing all the water on your kitchen floor.", tags: ["kitchen","tropical","survival","weird","food","outdoors"], obj: true },
+
+    // ---- Magic & Mentalism ----
+    { name: "Sleight of hand card vanish", cat: "Magic & Mentalism", diff: "hard", blurb: "The French drop — the first vanish every magician learns, still fools people forever.", tags: ["magic","cards","illusion","performance","dexterity"], obj: true },
+    { name: "Cold reading (mentalism basics)", cat: "Magic & Mentalism", diff: "hard", blurb: "The psychology mentalists use to seem like they're reading your mind. Genuinely fascinating.", tags: ["psychology","mind","magic","persuasion","mentalism","people"], obj: false },
+    { name: "Basic sleight-of-hand coin vanish", cat: "Magic & Mentalism", diff: "medium", blurb: "The classic palm — hide a coin in plain sight using nothing but hand position.", tags: ["magic","coins","illusion","dexterity","performance"], obj: true },
+    { name: "Basic sleight-of-hand card force", cat: "Magic & Mentalism", diff: "medium", blurb: "Make someone 'freely' pick the exact card you want them to. It's all in the riffle.", tags: ["magic","cards","illusion","performance","psychology"], obj: true },
+
+    // ---- Music & Voice ----
+    { name: "Freestyle rap improv", cat: "Music & Voice", diff: "hard", blurb: "Building rhythm and rhyme on the spot — starts embarrassing, gets addictive.", tags: ["music","rap","hip hop","rhythm","words","performance","singing"], obj: false },
+    { name: "Beatboxing basics", cat: "Music & Voice", diff: "medium", blurb: "Kick, hi-hat, snare — three mouth sounds are enough to start a whole beat.", tags: ["music","rhythm","sound","mouth","hip hop","performance"], obj: false },
+    { name: "Circular breathing for wind instruments", cat: "Music & Voice", diff: "hard", blurb: "The trick didgeridoo and sax players use to play a note that never seems to end.", tags: ["music","instrument","breathing","wind instrument","saxophone","flute"], obj: true },
+    { name: "Vocal riffing and runs basics", cat: "Music & Voice", diff: "medium", blurb: "The melodic vocal flourishes singers add on top of a melody — starts with scales.", tags: ["singing","vocals","music","performance","karaoke"], obj: false },
+    { name: "Doing cartoon character voice impressions", cat: "Music & Voice", diff: "hard", blurb: "Building a little library of silly voices — great for reading to kids or just being annoying.", tags: ["voice","comedy","performance","funny","accents","acting","silly"], obj: false },
+    { name: "Snapping your fingers in rhythm", cat: "Music & Voice", diff: "easy", blurb: "A dumb-simple skill that instantly makes you look like you have rhythm.", tags: ["music","rhythm","party","fingers","beat","silly"], obj: false },
+    { name: "Playing air guitar with real showmanship", cat: "Music & Voice", diff: "easy", blurb: "Windmills, knee slides, facial expressions — air guitar taken embarrassingly seriously.", tags: ["music","funny","performance","rock","silly","air guitar","party"], obj: false },
+
+    // ---- Dance & Movement ----
+    { name: "Moonwalking", cat: "Dance & Movement", diff: "medium", blurb: "The illusion of walking backward while sliding forward. All in the ankle roll.", tags: ["dance","music","performance","party","cool moves"], obj: false },
+    { name: "Basic breakdance freeze", cat: "Dance & Movement", diff: "hard", blurb: "Building up to holding your whole body weight on your hands, frozen mid-move.", tags: ["dance","breakdance","hip hop","strength","performance","cool moves","fitness"], obj: false },
+    { name: "Learning \"the robot\" dance move", cat: "Dance & Movement", diff: "easy", blurb: "Stiff, jerky, mechanical — a retro party-floor classic that's easier than it looks.", tags: ["dance","retro","funny","party","robotic","silly"], obj: false },
+    { name: "Learning \"the worm\" dance floor move", cat: "Dance & Movement", diff: "hard", blurb: "The ripple-across-the-floor move that ends every breakdance circuit demo.", tags: ["dance","breakdance","floor move","party","cool moves"], obj: false },
+
+    // ---- Mind & Memory ----
+    { name: "Card counting basics", cat: "Mind & Memory", diff: "hard", blurb: "Not just for casinos — a genuinely useful way to train fast mental arithmetic.", tags: ["math","numbers","cards","casino","gambling","mental math","mind","games"], obj: true },
+    { name: "Memorizing a deck of cards", cat: "Mind & Memory", diff: "hard", blurb: "Memory athletes do it in under a minute using a 'memory palace.' You can learn the method.", tags: ["memory","brain","mind","cards","competitive","mental","study"], obj: true },
+    { name: "Speed reading basics", cat: "Mind & Memory", diff: "medium", blurb: "Techniques to cut down subvocalizing and widen your eye span while reading.", tags: ["reading","books","productivity","brain","study","learning","mind"], obj: true },
+    { name: "Ambidextrous writing", cat: "Mind & Memory", diff: "hard", blurb: "Training your non-dominant hand to write legibly — surprisingly good for brain plasticity.", tags: ["brain","writing","mind","coordination","productivity"], obj: true },
+    { name: "Talking backwards on the spot", cat: "Mind & Memory", diff: "hard", blurb: "Reversing words in real time as you speak — a genuine brain workout disguised as a party trick.", tags: ["words","language","mind","weird","silly","wordplay","brain"], obj: false },
+    { name: "Speaking a sentence without using the letter E", cat: "Mind & Memory", diff: "hard", blurb: "A lipogram challenge — surprisingly hard once you notice how many words have an E in them.", tags: ["wordplay","words","language","brain","weird","writing","puzzle","games"], obj: false },
+
+    // ---- Games & Puzzles ----
+    { name: "Speedcubing (Rubik's Cube)", cat: "Games & Puzzles", diff: "hard", blurb: "Learn the beginner method first, then chase your first sub-1-minute solve.", tags: ["puzzle","cube","logic","math","brain","competitive","speed","games"], obj: true },
+    { name: "Solving a maze blindfolded (wall-following)", cat: "Games & Puzzles", diff: "easy", blurb: "The 'always touch the right wall' algorithm that guarantees you escape any simple maze.", tags: ["puzzle","logic","algorithm","brain","math","games"], obj: true },
+    { name: "Basic three-cushion trick shots (billiards)", cat: "Games & Puzzles", diff: "medium", blurb: "Bank shots and angle math on a pool table — bar-room flexing, backed by real geometry.", tags: ["pool","billiards","games","precision","bar","math"], obj: true },
+    { name: "Chess opening basics (Italian Game)", cat: "Games & Puzzles", diff: "medium", blurb: "One solid, classic opening you can play with confidence from move one.", tags: ["chess","strategy","games","mind","board games","puzzle"], obj: true },
+    { name: "Speed stacking cups (sport stacking)", cat: "Games & Puzzles", diff: "medium", blurb: "A real competitive sport built entirely around stacking and unstacking plastic cups fast.", tags: ["competitive","speed","coordination","games","weird sport","cups"], obj: true },
+
+    // ---- Craft & Making ----
+    { name: "Origami crane folding", cat: "Craft & Making", diff: "easy", blurb: "One sheet of paper, twenty folds, a bird. Deeply satisfying once memorized.", tags: ["craft","paper","art","calm","mindfulness","diy","creative"], obj: true },
+    { name: "Whittling a simple spoon", cat: "Craft & Making", diff: "medium", blurb: "A block of wood, a sharp knife, and patience turns into something you actually use.", tags: ["woodworking","craft","outdoors","diy","tools","survival","nature"], obj: true },
+    { name: "Basic pottery on a wheel", cat: "Craft & Making", diff: "medium", blurb: "Centering the clay is 80% of the battle — the rest is oddly therapeutic.", tags: ["pottery","clay","art","craft","hands","calm","creative"], obj: true },
+    { name: "Drawing faces in one continuous line", cat: "Craft & Making", diff: "medium", blurb: "Pen never leaves the paper — forces you to really look at proportions.", tags: ["art","drawing","sketch","creative","portrait"], obj: true },
+    { name: "Whittling a whistle from a branch", cat: "Craft & Making", diff: "medium", blurb: "An old woodcraft trick — green wood, a pocket knife, and an actual working whistle.", tags: ["woodworking","craft","outdoors","diy","nature"], obj: true },
+    { name: "Paracord knot bracelet weaving", cat: "Craft & Making", diff: "easy", blurb: "A cobra-stitch bracelet that doubles as 10 feet of usable rope in an emergency.", tags: ["craft","diy","outdoors","jewelry","survival"], obj: true },
+    { name: "Folding a paper football and flick-kicking field goals", cat: "Craft & Making", diff: "easy", blurb: "The classic desk-and-notebook game — fold the triangle, then flick it through finger-goalposts.", tags: ["desk game","nostalgic","paper","kids","silly","office","craft"], obj: true },
+    { name: "Folding an origami fortune teller (cootie catcher)", cat: "Craft & Making", diff: "easy", blurb: "The pinchy paper fortune-telling toy from every elementary school classroom.", tags: ["paper","nostalgic","kids","craft","game","fortune","silly"], obj: true },
+
+    // ---- Outdoors & Survival ----
+    { name: "Tying a bowline knot", cat: "Outdoors & Survival", diff: "easy", blurb: "The one knot climbers and sailors trust with their lives. Won't slip, won't jam.", tags: ["outdoors","camping","sailing","climbing","survival","knots","nature"], obj: true },
+    { name: "Skipping a stone", cat: "Outdoors & Survival", diff: "easy", blurb: "Flat stone, low angle, wrist snap. Chase your personal best skip count.", tags: ["outdoors","water","nature","relaxing","physics"], obj: true },
+    { name: "Basic knife throwing", cat: "Outdoors & Survival", diff: "medium", blurb: "No-spin throws from close range are easiest to start with — a proper target is a must.", tags: ["backyard","target","precision","outdoors","weapons"], obj: true },
+    { name: "Whistling through a blade of grass", cat: "Outdoors & Survival", diff: "easy", blurb: "A stretched blade of grass between your thumbs turns into a surprisingly loud reed instrument.", tags: ["nature","nostalgic","outdoors","weird","kids","grass","silly"], obj: true },
+    { name: "Cracking a whip", cat: "Outdoors & Survival", diff: "hard", blurb: "The satisfying crack is a sonic boom from the tip breaking the sound barrier — real physics, real loud.", tags: ["whip","physics","weird","western","backyard","loud"], obj: true },
+
+    // ---- Circus & Flow ----
+    { name: "Juggling three balls", cat: "Circus & Flow", diff: "medium", blurb: "The gateway drug of circus skills. Two weeks of dropped balls, then suddenly it clicks.", tags: ["circus","coordination","hands","performance","physical","fitness"], obj: true },
+    { name: "Yo-yo 'walk the dog' trick", cat: "Circus & Flow", diff: "easy", blurb: "The most iconic yo-yo trick, and a launchpad into way harder ones.", tags: ["toys","coordination","retro","dexterity","kids","games"], obj: true },
+    { name: "Poi spinning", cat: "Circus & Flow", diff: "medium", blurb: "Weighted tethers on a string, hypnotic patterns — a full-body rhythm skill.", tags: ["flow arts","dance","rhythm","fire","festival","hypnotic","music"], obj: true },
+    { name: "Contact juggling (ball rolling)", cat: "Circus & Flow", diff: "hard", blurb: "Making a ball float across your hands like it's ignoring gravity.", tags: ["flow arts","juggling","dexterity","performance","hypnotic"], obj: true },
+    { name: "Hacky sack (footbag) tricks", cat: "Circus & Flow", diff: "medium", blurb: "Keeping a tiny beanbag airborne using only your feet, knees, and shins.", tags: ["footbag","coordination","hippie","backyard","flow","hacky sack"], obj: true },
+
+    // ---- Party Tricks & Weird ----
+    { name: "Whistling with your fingers", cat: "Party Tricks & Weird", diff: "medium", blurb: "The kind of loud, obnoxious whistle that can hail a cab from three blocks away.", tags: ["party","social","loud","outdoors","prank"], obj: false },
+    { name: "Coin rolling across your knuckles", cat: "Party Tricks & Weird", diff: "medium", blurb: "The classic magician's flourish. Mostly muscle memory in your ring finger.", tags: ["magic","coins","dexterity","party","cool trick"], obj: true },
+    { name: "Making balloon animals", cat: "Party Tricks & Weird", diff: "easy", blurb: "One long balloon, a few twists, instant party hero status with kids.", tags: ["kids","party","craft","entertain","clown"], obj: true },
+    { name: "Snapping a towel accurately", cat: "Party Tricks & Weird", diff: "medium", blurb: "The physics of a whip, scaled down to locker-room mischief.", tags: ["physics","prank","gym","locker room","physical"], obj: true },
+    { name: "Basic ventriloquism", cat: "Party Tricks & Weird", diff: "hard", blurb: "Talking without moving your lips starts with mastering a handful of tricky consonants.", tags: ["performance","comedy","voice","entertain","puppet","silly"], obj: false },
+    { name: "Basic hand shadow puppets", cat: "Party Tricks & Weird", diff: "easy", blurb: "A dog, a bird, a rabbit — an ancient skill that still delights every kid in the room.", tags: ["kids","party","storytelling","light","creative","art"], obj: false },
+    { name: "Blowing the biggest bubblegum bubble", cat: "Party Tricks & Weird", diff: "easy", blurb: "There's an actual technique to it — it's not just about cramming in more gum.", tags: ["gum","mouth","kids","silly","party","weird"], obj: true },
+    { name: "Cracking your knuckles on command", cat: "Party Tricks & Weird", diff: "easy", blurb: "The gross-but-satisfying party trick of popping every joint you've got, one at a time.", tags: ["weird","body","silly","party","gross","joints"], obj: false },
+    { name: "Perfecting an evil villain laugh", cat: "Party Tricks & Weird", diff: "easy", blurb: "The kind of theatrical cackle that instantly makes any joke ten times funnier.", tags: ["silly","performance","voice","funny","theater","comedy"], obj: false },
+    { name: "Doing a convincing fake pratfall", cat: "Party Tricks & Weird", diff: "medium", blurb: "The exaggerated, safe stage-fall stunt performers use — all in how you catch yourself.", tags: ["comedy","performance","physical","silly","stunt","acting"], obj: false },
+    { name: "Mastering the sarcastic slow clap", cat: "Party Tricks & Weird", diff: "easy", blurb: "Timing is everything — too fast and it reads as genuine applause.", tags: ["funny","timing","comedy","sarcastic","performance"], obj: false },
+    { name: "Pen spinning tricks", cat: "Party Tricks & Weird", diff: "medium", blurb: "The thumb-around spin every bored student has tried in the back row of class.", tags: ["fidget","desk","school","dexterity","silly","office"], obj: true },
+    { name: "Writing and delivering a stand-up comedy opener", cat: "Party Tricks & Weird", diff: "hard", blurb: "The first 60 seconds of a comedy set — the hardest and most important part to nail.", tags: ["comedy","performance","funny","public speaking","jokes"], obj: false },
+    { name: "Speed-tying your shoelaces one-handed", cat: "Party Tricks & Weird", diff: "medium", blurb: "A genuinely impressive party trick disguised as a mundane task.", tags: ["silly","dexterity","life skill","party","shoes"], obj: true },
+    { name: "Perfecting a comedic double-take reaction", cat: "Party Tricks & Weird", diff: "easy", blurb: "The classic 'wait, WHAT' delayed reaction that sells any joke or prank.", tags: ["comedy","performance","funny","acting","reaction"], obj: false },
+    { name: "Doing a slow-motion sports announcer voice", cat: "Party Tricks & Weird", diff: "easy", blurb: "Narrate absolutely anything — pouring cereal, folding laundry — like it's the Olympic final.", tags: ["voice","funny","sports","commentary","performance","silly"], obj: false },
+
+    // ---- Sports & Physical ----
+    { name: "Nunchaku basics (safely)", cat: "Sports & Physical", diff: "hard", blurb: "Foam or beginner nunchucks recommended. Yes, you will hit yourself at first.", tags: ["martial arts","weapons","coordination","action","ninja","fitness"], obj: true },
+    { name: "Kickflip on a skateboard", cat: "Sports & Physical", diff: "hard", blurb: "Flick, jump, catch — the trick that separates 'has a skateboard' from 'can skate.'", tags: ["skateboarding","sports","extreme sports","tricks","physical","fitness"], obj: true },
+    { name: "Backflip on a trampoline", cat: "Sports & Physical", diff: "hard", blurb: "Learn it with spotters or a foam pit first — commitment to the rotation is everything.", tags: ["gymnastics","sports","extreme","physical","flips","acrobatics","fitness"], obj: true },
+    { name: "Handstand against a wall", cat: "Sports & Physical", diff: "medium", blurb: "A genuine strength and balance skill that pays off in yoga, calisthenics, and party tricks.", tags: ["gymnastics","fitness","yoga","strength","balance","calisthenics"], obj: false },
+    { name: "Rope dart basics (safely, outdoors)", cat: "Sports & Physical", diff: "hard", blurb: "A weighted rope weapon from Chinese martial arts — start slow, lots of open space required.", tags: ["martial arts","weapons","action","coordination","chinese martial arts"], obj: true },
+    { name: "Freestyle football (soccer ball tricks)", cat: "Sports & Physical", diff: "medium", blurb: "Around the world, the stall, the sombrero — juggling a ball with everything but your hands.", tags: ["soccer","football","sports","coordination","physical","fitness"], obj: true },
+    { name: "Basic tightrope walking (slacklining)", cat: "Sports & Physical", diff: "hard", blurb: "A stretchy webbing line between two trees — balance training that humbles everyone at first.", tags: ["balance","outdoors","fitness","core","extreme sports","nature"], obj: true },
+    { name: "Spinning a basketball on your finger", cat: "Sports & Physical", diff: "medium", blurb: "The Harlem Globetrotters staple — all about finding the ball's dead-center spot.", tags: ["basketball","sports","party","coordination","trick"], obj: true },
+
+    // ---- Mystic & Fortune ----
+    { name: "Tarot card reading basics", cat: "Mystic & Fortune", diff: "medium", blurb: "Learn the 22 major arcana meanings and start reading for friends (for fun, not fate).", tags: ["mystic","spiritual","cards","fortune","tarot","esoteric"], obj: true },
+    { name: "Reading palms (palmistry basics)", cat: "Mystic & Fortune", diff: "easy", blurb: "The major lines and mounts — more of a fun icebreaker than a science, but a real tradition.", tags: ["mystic","spiritual","fortune","esoteric","hands"], obj: false },
+
+    // ---- Tech & Life Hacks ----
+    { name: "Basic lockpicking", cat: "Tech & Life Hacks", diff: "medium", blurb: "Understand pin-tumbler locks by picking your own practice lock — legal, fun, oddly meditative.", tags: ["mechanical","security","tools","hacking","tinkering","locks","tech"], obj: true },
+    { name: "Parallel parking like a pro", cat: "Tech & Life Hacks", diff: "easy", blurb: "A real, learnable technique with reference points — not just luck and prayer.", tags: ["driving","cars","practical","life skill"], obj: true },
+    { name: "Tying a tie (four-in-hand and full Windsor)", cat: "Tech & Life Hacks", diff: "easy", blurb: "Two knots you should know cold, no phone-in-hand fumbling required.", tags: ["fashion","style","formal","practical","life skill"], obj: true },
+    { name: "Basic drone flying tricks", cat: "Tech & Life Hacks", diff: "medium", blurb: "Flips, orbits, and smooth cinematic pans once you're past the beginner wobbles.", tags: ["tech","drones","gadgets","flying","hobby"], obj: true },
+    { name: "Touch typing without looking", cat: "Tech & Life Hacks", diff: "medium", blurb: "Home row muscle memory that quietly doubles your typing speed within a few weeks.", tags: ["typing","computer","productivity","tech","keyboard"], obj: true },
+    { name: "Macro photography with just a phone", cat: "Tech & Life Hacks", diff: "easy", blurb: "Turn your phone camera into a tiny-world lens for bugs, dew drops, and textures.", tags: ["photography","camera","phone","art","nature","creative","tech"], obj: true },
+    { name: "Speed-folding a fitted sheet", cat: "Tech & Life Hacks", diff: "easy", blurb: "The tuck-the-corners-into-each-other method that finally makes fitted sheets foldable.", tags: ["life skill","laundry","practical","chores","satisfying","home"], obj: true },
+
+    // ---- Communication & Language ----
+    { name: "Basic Morse code", cat: "Communication & Language", diff: "medium", blurb: "SOS is just the beginning — learn enough to tap out real messages.", tags: ["communication","radio","codes","history","military","language","tech"], obj: false },
+    { name: "Basic sign language alphabet (ASL)", cat: "Communication & Language", diff: "easy", blurb: "26 handshapes that let you fingerspell any word — useful and genuinely inclusive.", tags: ["language","communication","sign language","accessibility","deaf"], obj: false },
+    { name: "Learning 10 useful phrases in a new language fast", cat: "Communication & Language", diff: "easy", blurb: "A focused, practical starter kit for your next trip instead of a whole app's worth of lessons.", tags: ["language","travel","communication","learning","culture"], obj: false },
+    { name: "Mastering the art of a truly excellent pun", cat: "Communication & Language", diff: "medium", blurb: "The setup-and-twist structure behind puns that actually land instead of just groaning the room.", tags: ["wordplay","comedy","language","funny","words"], obj: false }
+  ];
+
+  const STOPWORDS = new Set(["i","im","am","like","into","and","the","a","an","of","to","in","on","for","with","my","me","really","kind","sort","love","enjoy","stuff","things"]);
+
+  const chipsEl = document.getElementById('chips');
+  const inputEl = document.getElementById('interestInput');
+  const findBtn = document.getElementById('findBtn');
+  const inputCard = document.getElementById('inputCard');
+  const stage = document.getElementById('stage');
+  const card = document.getElementById('card');
+  const matchLabel = document.getElementById('matchLabel');
+  const catTag = document.getElementById('catTag');
+  const diffTag = document.getElementById('diffTag');
+  const skillNameEl = document.getElementById('skillName');
+  const skillBlurbEl = document.getElementById('skillBlurb');
+  const watchBtn = document.getElementById('watchBtn');
+  const rerollBtn = document.getElementById('rerollBtn');
+  const backBtn = document.getElementById('backBtn');
+  const countLabel = document.getElementById('countLabel');
+  const totalLabel = document.getElementById('totalLabel');
+
+  totalLabel.textContent = SKILLS.length;
+
+  const QUICK_INTERESTS = ["music", "cooking", "magic", "outdoors", "silly", "party", "comedy", "games", "language", "dance"];
+  QUICK_INTERESTS.forEach(word => {
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.textContent = word;
+    chip.addEventListener('click', () => { inputEl.value = word; findSkills(); });
+    chipsEl.appendChild(chip);
+  });
+
+  let selectedDifficulty = 'any';
+  let selectedObj = 'any';
+
+  function setupFilterGroup(containerId, onChange) {
+    const container = document.getElementById(containerId);
+    const chipEls = container.querySelectorAll('.filter-chip');
+    chipEls.forEach(chip => {
+      chip.addEventListener('click', () => {
+        chipEls.forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        onChange(chip.dataset.value);
+      });
+    });
+  }
+  setupFilterGroup('diffChips', v => { selectedDifficulty = v; });
+  setupFilterGroup('objChips', v => { selectedObj = v; });
+
+  let rollCount = 0;
+  let currentPool = [];
+  let currentSkill = null;
+  let currentQuery = '';
+  let recentNames = [];
+
+  function normalize(str) {
+    return str.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(w => w && !STOPWORDS.has(w));
+  }
+
+  function scoreSkill(skill, words) {
+    const haystack = (skill.name + ' ' + skill.cat + ' ' + skill.blurb + ' ' + skill.tags.join(' ')).toLowerCase();
+    let score = 0;
+    words.forEach(w => {
+      if (skill.tags.some(t => t.includes(w) || w.includes(t))) score += 3;
+      else if (haystack.includes(w)) score += 1;
+    });
+    return score;
+  }
+
+  function filterByPrefs(list) {
+    return list.filter(s => {
+      if (selectedDifficulty !== 'any' && s.diff !== selectedDifficulty) return false;
+      if (selectedObj === 'yes' && !s.obj) return false;
+      if (selectedObj === 'no' && s.obj) return false;
+      return true;
+    });
+  }
+
+  function filterDescription() {
+    const parts = [];
+    if (selectedDifficulty !== 'any') parts.push(selectedDifficulty);
+    if (selectedObj === 'yes') parts.push('needs a prop');
+    if (selectedObj === 'no') parts.push('no prop needed');
+    return parts.join(' · ');
+  }
+
+  function buildPool(query) {
+    let base = filterByPrefs(SKILLS);
+    let filtersRelaxed = false;
+    if (base.length === 0) { base = SKILLS.slice(); filtersRelaxed = true; }
+
+    const words = normalize(query);
+    if (words.length === 0) return { pool: base, matched: base.length < SKILLS.length, filtersRelaxed };
+
+    const scored = base.map(s => ({ skill: s, score: scoreSkill(s, words) }))
+      .filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    if (scored.length === 0) return { pool: base, matched: false, filtersRelaxed };
+
+    const topScore = scored[0].score;
+    let pool = scored.filter(x => x.score >= Math.max(1, topScore - 2)).map(x => x.skill);
+    if (pool.length < 3) pool = scored.slice(0, 6).map(x => x.skill);
+    return { pool, matched: true, filtersRelaxed };
+  }
+
+  function pickFromPool(pool) {
+    let choice;
+    let tries = 0;
+    do {
+      choice = pool[Math.floor(Math.random() * pool.length)];
+      tries++;
+    } while (recentNames.includes(choice.name) && pool.length > recentNames.length && tries < 20);
+    recentNames.push(choice.name);
+    if (recentNames.length > 3) recentNames.shift();
+    return choice;
+  }
+
+  function renderSkill(skill) {
+    catTag.textContent = skill.cat;
+    diffTag.textContent = skill.diff;
+    diffTag.className = 'tag diff-' + skill.diff;
+    skillNameEl.textContent = skill.name;
+    skillBlurbEl.textContent = skill.blurb;
+  }
+
+  function revealFrom(pool, query, matched, filtersRelaxed) {
+    stage.style.display = 'block';
+    const desc = filterDescription();
+    let label;
+    if (filtersRelaxed) {
+      label = "nothing matched those filters — showing something anyway";
+    } else if (query && matched) {
+      label = 'matched to "' + query + '"' + (desc ? ' · ' + desc : '');
+    } else if (query && !matched) {
+      label = 'nothing matched "' + query + '" exactly — here\'s something interesting anyway' + (desc ? ' (within ' + desc + ')' : '');
+    } else if (desc) {
+      label = 'matched to ' + desc;
+    } else {
+      label = 'here\'s something interesting';
+    }
+    matchLabel.textContent = label;
+    card.classList.add('spinning');
+
+    let flickers = 0;
+    const flickerInterval = setInterval(() => {
+      renderSkill(pool[Math.floor(Math.random() * pool.length)]);
+      flickers++;
+      if (flickers > 9) {
+        clearInterval(flickerInterval);
+        card.classList.remove('spinning');
+        currentSkill = pickFromPool(pool);
+        renderSkill(currentSkill);
+        rollCount++;
+        countLabel.textContent = rollCount;
+      }
+    }, 55);
+  }
+
+  function findSkills() {
+    const query = inputEl.value.trim();
+    const filtersActive = selectedDifficulty !== 'any' || selectedObj !== 'any';
+    if (!query && !filtersActive) {
+      inputEl.focus();
+      inputEl.placeholder = "type something or pick a filter first...";
+      return;
+    }
+    currentQuery = query;
+    const { pool, matched, filtersRelaxed } = buildPool(query);
+    currentPool = pool;
+    revealFrom(pool, query, matched, filtersRelaxed);
+  }
+
+  function rerollInPool() {
+    if (!currentPool.length) return;
+    revealFrom(currentPool, currentQuery, true, false);
+  }
+
+  function watchTutorial() {
+    if (!currentSkill) return;
+    const q = encodeURIComponent(currentSkill.name + ' tutorial for beginners');
+    window.open('https://www.youtube.com/results?search_query=' + q, '_blank');
+  }
+
+  function goBack() {
+    stage.style.display = 'none';
+    inputEl.value = '';
+    inputEl.placeholder = "e.g. music, cooking, magic, outdoors...";
+    inputEl.focus();
+  }
+
+  findBtn.addEventListener('click', findSkills);
+  inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') findSkills(); });
+  watchBtn.addEventListener('click', watchTutorial);
+  rerollBtn.addEventListener('click', rerollInPool);
+  backBtn.addEventListener('click', goBack);
+})();
+</script>
+
+</body>
+</html>
